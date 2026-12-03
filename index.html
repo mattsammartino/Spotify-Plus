@@ -128,7 +128,8 @@
 
   /* ---------- floating selection bar ---------- */
   #selBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; pointer-events: none; transform: translateY(110%); transition: transform .35s var(--ease); }
-  #selBar.show { transform: none; }
+  #selBar:not(.show) { visibility: hidden; transition: transform .35s var(--ease), visibility 0s linear .35s; }
+  #selBar.show { transform: none; visibility: visible; }
   #selBar .inner { pointer-events: auto; max-width: 860px; margin: 0 auto; background: rgba(30,30,30,.82); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
     border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.45);
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; }
@@ -243,6 +244,70 @@
     .seg { max-width: 560px; }
   }
 
+
+  /* ---------- genre top 10s ---------- */
+  .hero { position: relative; margin: 0 -20px 18px; padding: 6px 20px 4px; }
+  .hero::before { content: ""; position: absolute; inset: -40px -10px auto; height: 220px; background: radial-gradient(60% 70% at 20% 30%, rgba(43,217,111,.22), transparent 70%); pointer-events: none; z-index: -1; filter: blur(6px); }
+  .eyebrow { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; background: rgba(43,217,111,.1); border: 1px solid rgba(43,217,111,.28); color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .2px; margin-bottom: 12px; }
+  .eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 rgba(43,217,111,.6); animation: pulse 2.4s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(43,217,111,.55); } 70% { box-shadow: 0 0 0 8px rgba(43,217,111,0); } 100% { box-shadow: 0 0 0 0 rgba(43,217,111,0); } }
+  .hero h2 { font-size: 30px; letter-spacing: -.6px; margin-bottom: 8px; }
+  .hero p.hint { margin-bottom: 0; }
+  .g-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 12px; }
+  #gCount { color: var(--muted); font-size: 14px; }
+  #gCount b { color: var(--text); }
+  .g-bar .actions { display: flex; gap: 4px; }
+  .g-bar .linkbtn { min-height: 36px; padding: 6px 10px; border-radius: 999px; }
+  .g-bar .linkbtn:hover:not(:disabled) { background: var(--surface2); }
+  .g-bar .linkbtn:disabled { opacity: .35; cursor: default; }
+  .genre-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .g-card { position: relative; aspect-ratio: 16 / 11; border-radius: 14px; overflow: hidden; cursor: pointer; background: var(--surface); isolation: isolate; user-select: none;
+    box-shadow: inset 0 0 0 1px var(--line); transition: transform .15s var(--ease), box-shadow .25s var(--ease); }
+  .g-card:active { transform: scale(.97); }
+  .g-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .g-art { position: absolute; inset: 0; background-size: cover; background-position: center; filter: grayscale(.85) brightness(.42); transform: scale(1.04); transition: filter .35s var(--ease), transform .5s var(--ease); z-index: -2; }
+  .g-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.05) 30%, rgba(0,0,0,.72) 100%); z-index: -1; }
+  .g-card:hover .g-art { filter: grayscale(.55) brightness(.55); }
+  .g-card[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--accent), 0 8px 24px rgba(0,0,0,.35); }
+  .g-card[aria-checked="true"] .g-art { filter: grayscale(0) brightness(.62) saturate(.9); transform: scale(1); }
+  .g-name { position: absolute; left: 12px; bottom: 10px; right: 64px; font-size: 17px; font-weight: 800; letter-spacing: -.2px; text-shadow: 0 1px 8px rgba(0,0,0,.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-tick { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--accent-ink);
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.45); background: rgba(0,0,0,.25); transition: background-color .2s, box-shadow .2s, transform .2s var(--ease); }
+  .g-tick svg { opacity: 0; transform: scale(.4); transition: opacity .15s, transform .25s var(--ease); }
+  .g-card[aria-checked="true"] .g-tick { background: var(--accent); box-shadow: none; animation: pop .28s var(--ease); }
+  .g-card[aria-checked="true"] .g-tick svg { opacity: 1; transform: none; }
+  .g-prev { position: absolute; right: 8px; bottom: 6px; min-height: 36px; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border: 0; border-radius: 999px; background: rgba(0,0,0,.45); color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background-color .2s; }
+  .g-prev:hover { background: rgba(0,0,0,.7); }
+  .g-prev:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .g-prev span { display: none; }
+  .g-prev { width: 38px; min-height: 38px; padding: 0; justify-content: center; }
+  .g-name { right: 54px; }
+  .summary { margin-top: 18px; padding: 16px; border-radius: 16px; background: linear-gradient(180deg, #1d1d1d, #171717); border: 1px solid var(--line); }
+  .summary .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .summary .stat b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+  .summary .stat span { font-size: 12px; color: var(--muted); }
+  .summary .stat + .stat { border-left: 1px solid var(--line); }
+  #sumNote { color: var(--muted); font-size: 13px; margin: 14px 0 0; text-align: center; }
+  #genresGo { margin-top: 14px; }
+  .genre-time { display: block; text-align: center; color: var(--faint); font-size: 12px; margin-top: 8px; }
+  /* preview sheet */
+  .gp-head { display: flex; align-items: center; gap: 12px; padding: 2px 16px 12px 20px; touch-action: none; }
+  .gp-art { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 10px; background-size: cover; background-position: center; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+  .gp-head .tt { flex: 1; min-width: 0; }
+  .gp-head h3 { margin: 0; font-size: 19px; font-weight: 800; }
+  #gpSub { font-size: 13px; color: var(--muted); }
+  .sheet-foot { padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #1c1c1c; }
+  .sheet-foot .btn { margin: 0; }
+  ul.tracks.ranked { counter-reset: rk; margin: 4px 0 0; padding: 0; }
+  ul.tracks.ranked li::after { content: attr(data-rank); position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 18px; text-align: center; font-weight: 800; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  ul.tracks.ranked li { padding-left: 34px; }
+  ul.tracks.ranked li + li::before { left: 102px; }
+  @media (min-width: 600px) {
+    .genre-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .summary #genresGo { display: flex; margin-left: auto; margin-right: auto; }
+  }
+  @media (min-width: 860px) { .genre-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .hero h2 { font-size: 36px; } }
+
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -320,11 +385,26 @@
     </section>
 
     <section class="card tab hidden" id="tab-genres">
-      <h2>Genre top 10s</h2>
-      <p class="hint">Takes this week's most-played songs on ListenBrainz, sorts them by genre, and builds a top 10 playlist for each. Takes a minute or two.</p>
-      <label>Genres</label>
-      <div class="chips" id="genreChips"></div>
-      <button class="btn block" id="genresGo">Build genre playlists</button>
+      <div class="hero">
+        <span class="eyebrow"><i></i>Updated weekly</span>
+        <h2>This Week's Top 10s</h2>
+        <p class="hint">The most-played tracks on ListenBrainz this week, sorted into your favourite genres.</p>
+      </div>
+      <div class="g-bar">
+        <span id="gCount"></span>
+        <span class="actions"><button type="button" class="linkbtn" id="gSelAll">Select all</button><button type="button" class="linkbtn" id="gClear">Clear all</button></span>
+      </div>
+      <div class="genre-grid" id="genreGrid" role="group" aria-label="Genres"></div>
+      <div class="summary" aria-live="polite">
+        <div class="stats">
+          <div class="stat"><b id="sumGenres">0</b><span>genres</span></div>
+          <div class="stat"><b id="sumTracks">0</b><span>tracks (up to)</span></div>
+          <div class="stat"><b id="sumPlaylists">0</b><span>playlists</span></div>
+        </div>
+        <p id="sumNote"></p>
+        <button class="btn block" id="genresGo">Build my playlists</button>
+        <span class="genre-time">Takes a minute or two — ListenBrainz asks apps to go slowly.</span>
+      </div>
       <div id="genresOut"></div>
     </section>
 
@@ -365,6 +445,20 @@
       <input type="search" id="plSearch" placeholder="Search playlists" autocomplete="off" enterkeyhint="search" aria-label="Search playlists" aria-controls="plList">
     </div>
     <div class="sheet-body" id="plList" role="listbox" aria-label="Playlists"></div>
+  </div>
+</div>
+
+<div class="sheet-wrap" id="gpWrap" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet" id="gpSheet" role="dialog" aria-modal="true" aria-labelledby="gpTitle" tabindex="-1">
+    <div class="sheet-grab" aria-hidden="true"><span></span></div>
+    <div class="gp-head">
+      <div class="gp-art" id="gpArt" aria-hidden="true"></div>
+      <div class="tt"><h3 id="gpTitle">Top 10</h3><div id="gpSub"></div></div>
+      <button type="button" class="sheet-x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="sheet-body" id="gpList"></div>
+    <div class="sheet-foot"><button type="button" class="btn block" id="gpBuild" disabled>Build this playlist</button></div>
   </div>
 </div>
 
@@ -891,14 +985,27 @@ $("plSheetWrap").addEventListener("keydown", (e) => {
     else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
   }
 });
+// generic sheet open/close (used by the genre preview)
+const sheetLastFocus = {};
+function showSheet(wrapId) {
+  const wrap = $(wrapId); sheetLastFocus[wrapId] = document.activeElement;
+  wrap.hidden = false; document.body.classList.add("sheet-open");
+  requestAnimationFrame(() => requestAnimationFrame(() => { wrap.classList.add("is-open"); wrap.querySelector(".sheet").focus(); }));
+}
+function hideSheet(wrapId) {
+  const wrap = $(wrapId); if (wrap.hidden) return;
+  wrap.classList.remove("is-open"); wrap.querySelector(".sheet").style.transform = "";
+  if (!document.querySelector(".sheet-wrap.is-open")) document.body.classList.remove("sheet-open");
+  setTimeout(() => { if (!wrap.classList.contains("is-open")) wrap.hidden = true; }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 380);
+  const f = sheetLastFocus[wrapId]; if (f && f.focus) f.focus();
+}
 // swipe down to dismiss (handle, header, or the list when it's scrolled to the top)
-(() => {
-  const sheet = $("plSheet"); let y0 = null, dy = 0, t0 = 0;
+function attachSwipe(sheet, list, onClose) {
+  let y0 = null, dy = 0, t0 = 0;
   const start = (y, target) => {
     if (window.innerWidth >= 700) return;
-    const fromList = target.closest("#plList");
-    if (target.closest("input, .sheet-x")) return;
-    if (fromList && $("plList").scrollTop > 0) return;
+    if (target.closest("input, .sheet-x, .sheet-foot")) return;
+    if (target.closest(".sheet-body") && list.scrollTop > 0) return;
     y0 = y; dy = 0; t0 = Date.now(); sheet.classList.add("dragging");
   };
   const move = (y, e) => {
@@ -910,16 +1017,19 @@ $("plSheetWrap").addEventListener("keydown", (e) => {
     if (y0 === null) return;
     sheet.classList.remove("dragging");
     const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6;
-    if (dy > 110 || fast) closeSheet(); else sheet.style.transform = "";
+    if (dy > 110 || fast) onClose(); else sheet.style.transform = "";
     y0 = null;
   };
   sheet.addEventListener("touchstart", (e) => start(e.touches[0].clientY, e.target), { passive: true });
   sheet.addEventListener("touchmove", (e) => move(e.touches[0].clientY, e), { passive: false });
   sheet.addEventListener("touchend", end); sheet.addEventListener("touchcancel", end);
-  sheet.querySelector(".sheet-grab").addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") { start(e.clientY, e.target); e.target.setPointerCapture(e.pointerId); } });
-  sheet.querySelector(".sheet-grab").addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") move(e.clientY, e); });
-  sheet.querySelector(".sheet-grab").addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") end(); });
-})();
+  const grab = sheet.querySelector(".sheet-grab");
+  grab.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") { start(e.clientY, e.target); e.target.setPointerCapture(e.pointerId); } });
+  grab.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") move(e.clientY, e); });
+  grab.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") end(); });
+}
+attachSwipe($("plSheet"), $("plList"), () => closeSheet());
+attachSwipe($("gpSheet"), $("gpList"), () => hideSheet("gpWrap"));
 
 // ---------- discovery preference ----------
 const discoverMode = () => (store.get("discover_mode") === "discover" ? "discover" : "similar");
@@ -1079,42 +1189,186 @@ async function tagTopTracks(tag, count) {
   const names = await recordingNames(ids);
   return ids.map((id) => names[id]).filter(Boolean);
 }
-async function genreCharts(out) {
-  const enabled = new Set([...document.querySelectorAll("#genreChips input:checked")].map((c) => c.value));
-  if (!enabled.size) throw new Error("Tick at least one genre.");
+// ---------- data: fetched once, reused by previews and builds ----------
+let CHART_CACHE = null;                       // { t, chart, tags }
+const GENRE_CACHE = {};                       // genre name -> { t, found, topped }
+const FRESH_MS = 6 * 3600e3;
+async function getChartData() {
+  if (CHART_CACHE && Date.now() - CHART_CACHE.t < FRESH_MS) return CHART_CACHE;
   status("Fetching this week's ListenBrainz chart…");
   const chart = await chartTracks(CONFIG.chart_size);
   if (!chart.length) throw new Error("ListenBrainz's chart isn't available right now. Try again later.");
   status("Working out genres…");
   const tags = await artistTagsByMbid(chart.map((t) => t.artistMbid));
+  CHART_CACHE = { t: Date.now(), chart, tags };
+  return CHART_CACHE;
+}
+async function genreTop10(g) {
+  const c = GENRE_CACHE[g.name];
+  if (c && Date.now() - c.t < FRESH_MS) return c;
+  const { chart, tags } = await getChartData();
   const genreOf = (t) => (t.artistMbid ? classify(tags[t.artistMbid] || [], CONFIG.genres) : null);
+  const picks = []; const per = {};
+  for (const t of chart) {
+    if (genreOf(t) !== g.name) continue;
+    const a = norm(t.artist); per[a] = (per[a] || 0) + 1; if (per[a] > 2) continue;
+    picks.push(t);
+  }
+  let filled = 0;
+  if (picks.length < 15) { // top up with popular songs tagged with this genre
+    status(`Topping up ${g.name}…`);
+    for (const c2 of await tagTopTracks(g.fill_tag, 40)) {
+      if (!picks.some((p) => key(p.artist, p.name) === key(c2.artist, c2.name))) { picks.push(c2); filled++; }
+    }
+  }
+  status(`Matching ${g.name} on Spotify…`);
+  const found = await resolveMany(picks, 10);
+  return (GENRE_CACHE[g.name] = { t: Date.now(), found, topped: filled > 0 });
+}
+async function buildGenrePlaylist(g, found) {
+  const name = `${CONFIG.genre_playlist_prefix} ${g.name}`;
+  const pl = await findOrCreatePlaylist(name, `Top ${g.name} on ListenBrainz this week · ${today()} · built by Crate`);
+  await replacePlaylist(pl.id, found.map((t) => t.uri));
+  return name;
+}
+async function genreCharts(out) {
+  const enabled = genreSelection();
+  if (!enabled.size) throw new Error("Pick at least one genre.");
   const results = [];
   for (const g of CONFIG.genres.filter((g) => enabled.has(g.name))) {
-    const picks = []; const per = {};
-    for (const t of chart) {
-      if (genreOf(t) !== g.name) continue;
-      const a = norm(t.artist); per[a] = (per[a] || 0) + 1; if (per[a] > 2) continue;
-      picks.push(t);
-    }
-    let filled = 0;
-    if (picks.length < 15) { // top up with popular songs tagged with this genre
-      status(`Topping up ${g.name}…`);
-      for (const c of await tagTopTracks(g.fill_tag, 40)) {
-        if (!picks.some((p) => key(p.artist, p.name) === key(c.artist, c.name))) { picks.push(c); filled++; }
-      }
-    }
-    status(`Matching ${g.name} on Spotify…`);
-    const found = await resolveMany(picks, 10);
-    if (!found.length) continue;
-    const name = `${CONFIG.genre_playlist_prefix} ${g.name}`;
-    const pl = await findOrCreatePlaylist(name, `Top ${g.name} on ListenBrainz this week · ${today()} · built by Crate`);
-    await replacePlaylist(pl.id, found.map((t) => t.uri));
-    results.push({ g: g.name, found, topped: filled > 0 });
+    const r = await genreTop10(g);
+    if (!r.found.length) continue;
+    await buildGenrePlaylist(g, r.found);
+    results.push({ g: g.name, found: r.found, topped: r.topped });
   }
-  out.innerHTML = results.map((r) => `<h3>${esc(r.g)}</h3>${r.topped ? `<div class="t-sub">Partly topped up with popular ${esc(r.g)} songs</div>` : ""}
-    <ul class="tracks">${r.found.map((t) => trackLi(t)).join("")}</ul>`).join("");
-  status(`Built ${results.length} genre playlists.`, "ok");
+  out.innerHTML = results.length ? `<div class="list-head"><span><b>${results.length} playlist${results.length === 1 ? "" : "s"}</b> updated in your Spotify</span></div>` + results.map((r) => `<h3>${esc(r.g)}</h3>${r.topped ? `<div class="t-sub">Partly topped up with popular ${esc(r.g)} songs</div>` : ""}
+    <ul class="tracks">${r.found.map((t) => trackLi(t)).join("")}</ul>`).join("") : "";
+  status(results.length ? `Built ${results.length} genre playlist${results.length === 1 ? "" : "s"}.` : "Couldn't find songs for those genres this week.", "ok");
+  if (PLAYLISTS.length) loadPlaylists();   // so new playlists appear in the Suggest picker
 }
+
+// ---------- genre artwork (original, drawn in code) ----------
+const GENRE_ART = {
+  "Pop":        { a: "#ff5fa2", b: "#7a2cff", m: "dots" },
+  "Hip-Hop":    { a: "#f5b301", b: "#5b2a86", m: "bars" },
+  "Rock":       { a: "#ff6a3d", b: "#3a0d0d", m: "slash" },
+  "Indie":      { a: "#4fd1c5", b: "#22436b", m: "rings" },
+  "Electronic": { a: "#22d3ee", b: "#1e1b4b", m: "grid" },
+  "R&B":        { a: "#c084fc", b: "#4a1035", m: "waves" },
+  "Country":    { a: "#f59e0b", b: "#5a3412", m: "sun" },
+  "Metal":      { a: "#e11d48", b: "#111827", m: "bolt" },
+  "Latin":      { a: "#fb7185", b: "#7c2d12", m: "rays" },
+  "K-Pop":      { a: "#a78bfa", b: "#831843", m: "stars" },
+};
+function genreArtUri(name) {
+  const s = GENRE_ART[name] || { a: "#2bd96f", b: "#123", m: "rings" };
+  const motif = {
+    dots: [...Array(14)].map((_, i) => `<circle cx="${(i * 47) % 300}" cy="${(i * 83) % 200}" r="${8 + (i % 4) * 7}" fill="#fff" opacity=".14"/>`).join(""),
+    bars: [...Array(12)].map((_, i) => { const h = 30 + ((i * 37) % 110); return `<rect x="${20 + i * 23}" y="${190 - h}" width="13" height="${h}" rx="6" fill="#fff" opacity=".16"/>`; }).join(""),
+    slash: [...Array(7)].map((_, i) => `<path d="M${-40 + i * 60} 220 L${60 + i * 60} -20" stroke="#fff" stroke-width="16" opacity=".12"/>`).join(""),
+    rings: [...Array(6)].map((_, i) => `<circle cx="230" cy="60" r="${20 + i * 24}" fill="none" stroke="#fff" stroke-width="3" opacity="${.22 - i * .03}"/>`).join(""),
+    grid: [...Array(11)].map((_, i) => `<path d="M${i * 30} 200 L${150 + (i - 5) * 70} 80" stroke="#fff" opacity=".14"/>`).join("") + [...Array(5)].map((_, i) => `<path d="M0 ${110 + i * 22} H300" stroke="#fff" opacity="${.08 + i * .03}"/>`).join(""),
+    waves: [...Array(6)].map((_, i) => `<path d="M0 ${60 + i * 26} Q75 ${30 + i * 26} 150 ${60 + i * 26} T300 ${60 + i * 26}" fill="none" stroke="#fff" stroke-width="4" opacity=".14"/>`).join(""),
+    sun: `<circle cx="210" cy="120" r="58" fill="#fff" opacity=".18"/><path d="M0 170 Q80 120 160 165 T300 150 V200 H0Z" fill="#000" opacity=".28"/>`,
+    bolt: `<path d="M190 -10 L130 95 H175 L110 215" fill="none" stroke="#fff" stroke-width="12" stroke-linejoin="round" opacity=".18"/><path d="M250 20 L215 85 H240 L205 150" fill="none" stroke="#fff" stroke-width="7" opacity=".12"/>`,
+    rays: [...Array(12)].map((_, i) => { const a = (i / 12) * Math.PI * 2; return `<path d="M230 60 L${230 + Math.cos(a) * 260} ${60 + Math.sin(a) * 260}" stroke="#fff" stroke-width="10" opacity=".09"/>`; }).join("") + `<circle cx="230" cy="60" r="26" fill="#fff" opacity=".2"/>`,
+    stars: [...Array(9)].map((_, i) => { const x = (i * 71) % 290, y = (i * 53) % 190, r = 6 + (i % 3) * 5; return `<path d="M${x} ${y - r} L${x + r * .3} ${y - r * .3} L${x + r} ${y} L${x + r * .3} ${y + r * .3} L${x} ${y + r} L${x - r * .3} ${y + r * .3} L${x - r} ${y} L${x - r * .3} ${y - r * .3}Z" fill="#fff" opacity=".2"/>`; }).join(""),
+  }[s.m];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.a}"/><stop offset="1" stop-color="${s.b}"/></linearGradient></defs><rect width="300" height="200" fill="url(#g)"/>${motif}</svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+// ---------- selection ----------
+function genreSelection() {
+  let saved = null;
+  try { saved = JSON.parse(store.get("genre_sel") || "null"); } catch (e) {}
+  const valid = new Set(CONFIG.genres.map((g) => g.name));
+  return new Set(Array.isArray(saved) ? saved.filter((n) => valid.has(n)) : CONFIG.genres.filter((g) => g.enabled).map((g) => g.name));
+}
+function setGenreSelection(set) { store.set("genre_sel", JSON.stringify([...set])); renderGenreState(); }
+const EYE_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>`;
+function renderGenreCards() {
+  $("genreGrid").innerHTML = CONFIG.genres.map((g) => `
+    <div class="g-card" role="checkbox" tabindex="0" aria-checked="false" data-genre="${esc(g.name)}" aria-label="${esc(g.name)}">
+      <div class="g-art" style="background-image:url('${genreArtUri(g.name)}')"></div>
+      <div class="g-shade"></div>
+      <span class="g-tick" aria-hidden="true">${TICK_ICON}</span>
+      <span class="g-name">${esc(g.name)}</span>
+      <button type="button" class="g-prev" data-preview="${esc(g.name)}" title="Preview ${esc(g.name)} top 10" aria-label="Preview ${esc(g.name)} top 10">${EYE_ICON}<span>Preview</span></button>
+    </div>`).join("");
+  renderGenreState();
+}
+function renderGenreState() {
+  const sel = genreSelection(), n = sel.size, total = CONFIG.genres.length;
+  document.querySelectorAll("#genreGrid .g-card").forEach((c) => c.setAttribute("aria-checked", String(sel.has(c.dataset.genre))));
+  $("gCount").innerHTML = `<b>${n}</b> of ${total} selected`;
+  $("gSelAll").disabled = n === total; $("gClear").disabled = n === 0;
+  $("sumGenres").textContent = n;
+  $("sumTracks").textContent = n * 10;
+  $("sumPlaylists").textContent = n;
+  $("sumNote").textContent = n
+    ? `Creates or refreshes ${n} private playlist${n === 1 ? "" : "s"} in your Spotify, named “${CONFIG.genre_playlist_prefix} …”. Existing ones are replaced with this week's songs.`
+    : "Pick at least one genre to build playlists.";
+  $("genresGo").disabled = n === 0;
+  $("genresGo").textContent = n ? `Build my playlists` : "Pick a genre first";
+}
+$("genreGrid").addEventListener("click", (e) => {
+  const prev = e.target.closest("[data-preview]");
+  if (prev) { e.stopPropagation(); return openGenrePreview(prev.dataset.preview); }
+  const card = e.target.closest(".g-card"); if (!card) return;
+  const sel = genreSelection();
+  sel.has(card.dataset.genre) ? sel.delete(card.dataset.genre) : sel.add(card.dataset.genre);
+  setGenreSelection(sel);
+});
+$("genreGrid").addEventListener("keydown", (e) => {
+  const card = e.target.classList && e.target.classList.contains("g-card") ? e.target : null;
+  if (card && (e.key === " " || e.key === "Enter")) { e.preventDefault(); card.click(); }
+});
+$("gSelAll").onclick = () => setGenreSelection(new Set(CONFIG.genres.map((g) => g.name)));
+$("gClear").onclick = () => setGenreSelection(new Set());
+
+// ---------- preview sheet ----------
+let previewGenre = null;
+async function openGenrePreview(name) {
+  const g = CONFIG.genres.find((x) => x.name === name); if (!g) return;
+  previewGenre = g;
+  $("gpTitle").textContent = `${g.name} · Top 10`;
+  $("gpArt").style.backgroundImage = `url('${genreArtUri(g.name)}')`;
+  $("gpBuild").disabled = true;
+  showSheet("gpWrap");
+  const cached = GENRE_CACHE[g.name] && Date.now() - GENRE_CACHE[g.name].t < FRESH_MS;
+  $("gpSub").textContent = cached ? "This week on ListenBrainz" : (CHART_CACHE ? "Finding this week's songs…" : "Loading this week's chart — the first preview takes about a minute, the rest are quick.");
+  $("gpList").innerHTML = skeleton(6);
+  try {
+    const r = await genreTop10(g);
+    if (previewGenre !== g) return;
+    status("");
+    if (!r.found.length) {
+      $("gpList").innerHTML = `<div class="sheet-msg"><b>No ${esc(g.name)} songs this week</b>ListenBrainz didn't have enough ${esc(g.name)} plays to make a top 10. Try again next week.</div>`;
+      $("gpSub").textContent = "This week on ListenBrainz";
+      return;
+    }
+    $("gpSub").textContent = r.topped ? "This week on ListenBrainz · topped up with popular picks" : "This week on ListenBrainz";
+    $("gpList").innerHTML = `<ul class="tracks ranked">${r.found.map((t, i) => trackLi(t).replace("<li", `<li data-rank="${i + 1}"`)).join("")}</ul>`;
+    $("gpBuild").disabled = false;
+  } catch (e) {
+    if (previewGenre !== g) return;
+    status("");
+    $("gpList").innerHTML = `<div class="sheet-msg"><b>Couldn't load the preview</b>${esc(e.message === "NOT_LOGGED_IN" ? "Please log in again." : e.message)}<br><button type="button" class="btn small" id="gpRetry">Try again</button></div>`;
+  }
+}
+$("gpWrap").addEventListener("click", (e) => {
+  if (e.target.closest("[data-close]")) return hideSheet("gpWrap");
+  if (e.target.closest("#gpRetry")) return openGenrePreview(previewGenre.name);
+});
+$("gpWrap").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); hideSheet("gpWrap"); } });
+$("gpBuild").onclick = () => run($("gpBuild"), async () => {
+  const r = await genreTop10(previewGenre);
+  const name = await buildGenrePlaylist(previewGenre, r.found);
+  status(`“${name}” is ready in your Spotify.`, "ok");
+  if (PLAYLISTS.length) loadPlaylists();
+  hideSheet("gpWrap");
+});
 
 // ---------------------------------------------------------------- FEATURE: forgotten favourites
 async function forgotten(out) {
@@ -1192,7 +1446,7 @@ async function boot() {
     if (r.ok) CONFIG = { ...DEFAULT_CONFIG, ...(await r.json()) };
   } catch (e) { /* use defaults */ }
   $("weeklyName").textContent = CONFIG.weekly_playlist_name;
-  $("genreChips").innerHTML = CONFIG.genres.map((g) => `<label><input type="checkbox" value="${esc(g.name)}"${g.enabled ? " checked" : ""}> ${esc(g.name)}</label>`).join("");
+  renderGenreCards();
 
   if (!store.get("client_id") || !store.get("lb_token")) return showSetup();
   let redirect = null;
