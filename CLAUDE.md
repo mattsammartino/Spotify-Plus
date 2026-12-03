@@ -18,7 +18,7 @@ Live site: https://mattsammartino.github.io/Spotify-Plus/ (GitHub Pages, deploys
 - Billboard was considered for genre charts but has no official API; user chose to stay on ListenBrainz for now.
 
 ## Secrets (GitHub → Settings → Secrets and variables → Actions)
-`SPOTIFY_CLIENT_ID`, `SPOTIFY_REFRESH_TOKEN` (made in the app's Automation tab), `LISTENBRAINZ_TOKEN`, `GH_PAT` (fine-grained, this repo only, Secrets read/write — lets the job save a rotated Spotify refresh token). Never print or commit any of these.
+`SPOTIFY_CLIENT_ID`, `SPOTIFY_REFRESH_TOKEN` (made in the app's Settings tab), `LISTENBRAINZ_TOKEN`, `GH_PAT` (fine-grained, this repo only, Secrets read/write — lets the job save a rotated Spotify refresh token). Never print or commit any of these.
 
 ## Working rules
 - The user tests on the live site, so changes only take effect after they're merged to `main`. Tell the user to merge the PR, then hard-refresh (Ctrl+Shift+R).

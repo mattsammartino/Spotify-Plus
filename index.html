@@ -347,7 +347,7 @@
       <button data-tab="weekly">Weekly picks</button>
       <button data-tab="genres">Genre top 10s</button>
       <button data-tab="forgotten">Forgotten faves</button>
-      <button data-tab="auto">Automation</button>
+      <button data-tab="settings">Settings</button>
     </nav>
 
     <section class="card tab" id="tab-suggest">
@@ -415,18 +415,28 @@
       <div id="forgottenOut"></div>
     </section>
 
-    <section class="card tab hidden" id="tab-auto">
-      <h2>Automation key</h2>
-      <p class="hint">The weekly GitHub job needs its own Spotify key. Press the button, approve on Spotify, and copy the key that appears into GitHub as the secret <code>SPOTIFY_REFRESH_TOKEN</code> (see SETUP.md, step 6). Treat it like a password.</p>
+    <section class="card tab hidden" id="tab-settings">
+      <h2>Settings</h2>
+
+      <h3>Account</h3>
+      <p class="hint">Logged in to Spotify as <b id="setWho"></b>.</p>
+      <button class="btn ghost" id="logoutBtn">Log out</button>
+
+      <hr>
+      <h3>Keys</h3>
+      <p class="hint">Your Spotify Client ID and ListenBrainz token are saved only in this browser. Change them if you've made a new Spotify app or a new ListenBrainz token.</p>
+      <button class="btn ghost" id="editSetup2">Change keys</button>
+
+      <hr>
+      <h3>Weekly automation</h3>
+      <p class="hint">A GitHub job runs every Monday morning (Sydney time). It currently does: <b id="autoJobs"></b>. To change that, edit the <code>automation</code> section of <code>config.json</code>.</p>
+      <p class="hint">The job needs its own Spotify key. Press the button, approve on Spotify, and copy the key that appears into GitHub as the secret <code>SPOTIFY_REFRESH_TOKEN</code> (see SETUP.md, step 6). Treat it like a password.</p>
       <button class="btn block" id="autoGo">Create automation key</button>
       <div id="autoOut" class="hidden">
         <label>Your automation key</label>
         <textarea id="autoKey" readonly></textarea>
         <button class="btn ghost small" data-copy="autoKey">Copy</button>
       </div>
-      <hr>
-      <button class="btn ghost" id="logoutBtn">Log out</button>
-      <button class="btn ghost" id="editSetup2">Change keys</button>
     </section>
   </div>
 
@@ -1446,6 +1456,9 @@ async function boot() {
     if (r.ok) CONFIG = { ...DEFAULT_CONFIG, ...(await r.json()) };
   } catch (e) { /* use defaults */ }
   $("weeklyName").textContent = CONFIG.weekly_playlist_name;
+  const auto = CONFIG.automation || {};
+  const jobs = [["weekly_picks", "Weekly picks"], ["genre_charts", "Genre top 10s"], ["forgotten_favourites", "Forgotten faves"]].filter(([k]) => auto[k]).map(([, n]) => n);
+  $("autoJobs").textContent = !CONFIG.automation ? "unknown (couldn't read config.json)" : jobs.length ? jobs.join(", ") : "nothing (all jobs are turned off)";
   renderGenreCards();
 
   if (!store.get("client_id") || !store.get("lb_token")) return showSetup();
@@ -1453,16 +1466,16 @@ async function boot() {
   try { redirect = await handleRedirect(); } catch (e) { showOnly("loginCard"); return status(e.message, "err"); }
   if (!store.get("refresh_token")) {
     showOnly("loginCard");
-    if (redirect && redirect.automationKey) status("Log in normally first, then create the automation key from the Automation tab.", "err");
+    if (redirect && redirect.automationKey) status("Log in normally first, then create the automation key from the Settings tab.", "err");
     return;
   }
   try {
     ME = await sp("/me");
-    const nm = ME.display_name || ME.id; $("who").innerHTML = `<span class="avatar">${esc(nm.trim().charAt(0).toUpperCase())}</span>${esc(nm)}`;
+    const nm = ME.display_name || ME.id; $("who").innerHTML = `<span class="avatar">${esc(nm.trim().charAt(0).toUpperCase())}</span>${esc(nm)}`; $("setWho").textContent = nm;
     showOnly("app");
     await loadPlaylists();
     if (redirect && redirect.automationKey) {
-      document.querySelector('[data-tab="auto"]').click();
+      document.querySelector('[data-tab="settings"]').click();
       $("autoKey").value = redirect.automationKey;
       $("autoOut").classList.remove("hidden");
       status("Automation key created — copy it into GitHub now. It won't be shown again.", "ok");

@@ -69,7 +69,7 @@ def refresh_access_token():
     if r.status_code != 200:
         sys.exit(
             "Spotify rejected the automation key (%s). Create a new one in the web app's "
-            "Automation tab and update the SPOTIFY_REFRESH_TOKEN secret." % r.text[:200]
+            "Settings tab and update the SPOTIFY_REFRESH_TOKEN secret." % r.text[:200]
         )
     j = r.json()
     _access_token = j["access_token"]
