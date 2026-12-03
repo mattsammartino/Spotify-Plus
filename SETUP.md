@@ -5,7 +5,7 @@ Do this on a computer. It takes about 45 minutes. When you're done, the app work
 **What you need**
 - Spotify **Premium**. Spotify requires it for personal apps like this one.
 - A free **GitHub** account, which hosts the app and runs the weekly job: https://github.com/signup
-- A free **Last.fm** account, which supplies the song suggestions: https://www.last.fm/join
+- A free **ListenBrainz** account, which supplies the song suggestions and charts: https://listenbrainz.org (you sign in with a free MusicBrainz account)
 
 Wherever this guide says `YOURNAME`, use your GitHub username.
 
@@ -44,25 +44,25 @@ Wherever this guide says `YOURNAME`, use your GitHub username.
 3. On the app page, copy the **Client ID** and keep it for step 5.
 4. Optional, for friends (up to 4 more people, each needs Premium): open **Settings**, then **User Management**, and add each person's name and the email on their Spotify account.
 
-## Step 4: Get a Last.fm API key
+## Step 4: Get your ListenBrainz user token
 
-1. Go to https://www.last.fm/api/account/create while logged in to Last.fm.
-2. Application name: `Crate`. Description: `Personal playlist helper`. Leave the callback URL empty.
-3. Submit, then copy the **API key**. You don't need the "shared secret".
+1. Go to https://listenbrainz.org and click **Sign in**. If you don't have an account, create a free MusicBrainz account when it asks, then come back and sign in.
+2. Go to https://listenbrainz.org/settings/
+3. Copy your **User token**. It looks like `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`. Treat it like a password.
 
 ## Step 5: Open the app
 
 1. Visit `https://YOURNAME.github.io/crate/`. Add it to your phone's home screen if you like.
-2. Paste in your Client ID and Last.fm API key, then tap **Save**.
+2. Paste in your Client ID and ListenBrainz user token, then tap **Save**.
 3. Tap **Log in with Spotify** and approve.
 4. Try the tabs:
    - **Suggest**: pick a playlist and get songs that fit it. You choose what gets added.
    - **Sort recent plays**: songs you've played lately that aren't in any playlist, each with a suggested playlist.
    - **Weekly picks**: builds "Crate · Weekly Picks" now.
-   - **Genre top 10s**: one playlist per genre from what Last.fm listeners are playing.
+   - **Genre top 10s**: one playlist per genre from what ListenBrainz listeners played this week.
    - **Forgotten faves**: songs you used to love but haven't played lately.
 
-Friends open the same link and enter the same Client ID and Last.fm key (send these to them). Everything they build goes into their own Spotify account.
+Friends open the same link, enter the same Client ID, and use **their own** ListenBrainz token. Everything they build goes into their own Spotify account.
 
 ## Step 6: Turn on the weekly automation
 
@@ -72,7 +72,7 @@ Friends open the same link and enter the same Client ID and Last.fm key (send th
    | Name | Value |
    |---|---|
    | `SPOTIFY_CLIENT_ID` | your Spotify Client ID |
-   | `LASTFM_API_KEY` | your Last.fm API key |
+   | `LISTENBRAINZ_TOKEN` | your ListenBrainz user token |
    | `SPOTIFY_REFRESH_TOKEN` | the automation key from step 6.1 |
 
 ## Step 7: Let the job renew its own key
@@ -100,7 +100,6 @@ From then on it runs every Monday at about 7am Sydney time (6am in winter). GitH
 
 Open `config.json` in your repository, click the pencil icon, edit it and click **Commit changes**.
 - Turn a genre on or off: set `"enabled": true` or `false`.
-- Use the Australian chart instead of the global one: `"chart_country": "Australia"`
 - Turn automatic forgotten favourites on: `"forgotten_favourites": true`
 - Rename playlists: change the `..._name` / `..._prefix` values. The app will make new playlists under the new names, and you can delete the old ones in Spotify.
 
@@ -111,6 +110,7 @@ Open `config.json` in your repository, click the pencil icon, edit it and click 
 - **The weekly job fails with "rejected the automation key"**: create a new key (step 6.1) and update the `SPOTIFY_REFRESH_TOKEN` secret.
 - **The weekly job fails on "Save updated Spotify key"**: the `GH_PAT` secret is missing or expired (step 7).
 - **The weekly job stopped running**: GitHub may switch off scheduled jobs after about 60 days with no changes to the repository. Re-enable it in the Actions tab, or make any small edit to `config.json`.
-- **Some songs are missing or odd**: some Last.fm suggestions can't be found on Spotify and are skipped. Genre sorting is based on Last.fm listener tags, so it's sometimes imperfect.
+- **Some songs are missing or odd**: some suggestions can't be found on Spotify and are skipped. Genres come from MusicBrainz community tags, so sorting is sometimes imperfect, and ListenBrainz has a smaller audience than Spotify, so suggestions for niche artists can be thin.
+- **"ListenBrainz didn't accept your user token"**: copy it again from https://listenbrainz.org/settings/ and paste it under **Change keys** (and into the `LISTENBRAINZ_TOKEN` GitHub secret).
 
 Spotify changed its developer rules in 2024 and again in 2026, and could change them again. If a feature suddenly breaks, that may be the cause.

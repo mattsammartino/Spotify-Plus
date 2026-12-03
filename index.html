@@ -161,8 +161,8 @@
     <div class="row"><input type="text" id="redirectUri" readonly><button class="btn ghost small" data-copy="redirectUri">Copy</button></div>
     <label>Spotify Client ID</label>
     <input type="text" id="clientId" placeholder="32 letters and numbers" autocomplete="off">
-    <label>Last.fm API key</label>
-    <input type="text" id="lastfmKey" placeholder="32 letters and numbers" autocomplete="off">
+    <label>ListenBrainz user token</label>
+    <input type="text" id="lbToken" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off">
     <button class="btn" id="saveSetup">Save</button>
   </section>
 
@@ -197,7 +197,7 @@
 
     <section class="card tab hidden" id="tab-sort">
       <h2>Sort your recent plays into playlists</h2>
-      <p class="hint">Looks at songs you've played recently that aren't in any of your playlists, and suggests where each one fits (based on shared artists and Last.fm genre tags).</p>
+      <p class="hint">Looks at songs you've played recently that aren't in any of your playlists, and suggests where each one fits (based on shared artists and genre tags).</p>
       <button class="btn block" id="sortGo">Analyse recent plays</button>
       <div id="sortOut"></div>
     </section>
@@ -211,13 +211,7 @@
 
     <section class="card tab hidden" id="tab-genres">
       <h2>Genre top 10s</h2>
-      <p class="hint">Takes Last.fm's current top-tracks chart (what its listeners played most recently), sorts it by genre, and builds a top 10 playlist for each genre. Takes about a minute.</p>
-      <label>Chart</label>
-      <select id="chartCountry">
-        <option value="">Global</option>
-        <option>Australia</option><option>United States</option><option>United Kingdom</option>
-        <option>Canada</option><option>New Zealand</option><option>Germany</option><option>Brazil</option><option>Japan</option>
-      </select>
+      <p class="hint">Takes this week's most-played songs on ListenBrainz, sorts them by genre, and builds a top 10 playlist for each. Takes a minute or two.</p>
       <label>Genres</label>
       <div class="chips" id="genreChips"></div>
       <button class="btn block" id="genresGo">Build genre playlists</button>
@@ -275,7 +269,7 @@ const SCOPES = [
 const DEFAULT_CONFIG = {
   weekly_playlist_name: "Crate · Weekly Picks", weekly_size: 30,
   forgotten_playlist_name: "Crate · Forgotten Favourites",
-  genre_playlist_prefix: "Crate · Top 10 ·", chart_country: "", chart_size: 200, genres: [],
+  genre_playlist_prefix: "Crate · Top 10 ·", chart_size: 200, genres: [],
 };
 let CONFIG = DEFAULT_CONFIG;
 let ME = null;
@@ -416,8 +410,8 @@ async function resolveTrack(artist, name) {
   for (const q of [`track:${clean(name)} artist:${clean(artist)}`, `${clean(name)} ${clean(artist)}`]) {
     const j = await sp(`/search?type=track&limit=5&q=${encodeURIComponent(q)}`).catch(() => null);
     const items = (j && j.tracks && j.tracks.items) || [];
-    hit = items.find((t) => t.artists.some((a) => norm(a.name) === norm(artist)) && norm(t.name) === norm(name))
-       || items.find((t) => t.artists.some((a) => norm(a.name) === norm(artist)));
+    const same = (t) => t.artists.some((a) => { const n = norm(a.name), N = norm(artist); return n && (n === N || N.startsWith(n + " ")); });
+    hit = items.find((t) => same(t) && norm(t.name) === norm(name)) || items.find(same);
     if (hit) break;
   }
   const val = hit ? { uri: hit.uri, id: hit.id, name: hit.name, artist: hit.artists.map((a) => a.name).join(", "),
@@ -429,61 +423,127 @@ async function resolveTrack(artist, name) {
   return val;
 }
 
-// ---------------------------------------------------------------- Last.fm API
-let lastLfm = 0;
-async function lfm(params) {
-  const wait = lastLfm + 220 - Date.now(); if (wait > 0) await sleep(wait); lastLfm = Date.now();
-  const u = "https://ws.audioscrobbler.com/2.0/?" + new URLSearchParams({ ...params, api_key: store.get("lastfm_key"), format: "json" });
-  const r = await fetch(u);
-  const j = await r.json().catch(() => ({}));
-  if (j.error) {
-    if (j.error === 6) return null; // "not found" – normal for obscure tracks
-    throw new Error("Last.fm error: " + j.message);
+// ---------------------------------------------------------------- ListenBrainz API (free, open music data)
+// Docs: https://listenbrainz.readthedocs.io — they ask for at most one call per second.
+const LB = "https://api.listenbrainz.org/1";
+let lastLb = 0;
+async function lb(path, opts = {}, attempt = 0) {
+  const wait = lastLb + 1100 - Date.now(); if (wait > 0) await sleep(wait); lastLb = Date.now();
+  const headers = { Authorization: "Token " + store.get("lb_token") };
+  if (opts.body) headers["Content-Type"] = "application/json";
+  let r;
+  try {
+    r = await fetch(LB + path, { method: opts.method || "GET", headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  } catch (e) {
+    if (attempt < 2) { await sleep(2000); return lb(path, opts, attempt + 1); }
+    throw new Error("Couldn't reach ListenBrainz. Check your internet connection and try again.");
   }
+  if (r.status === 429 && attempt < 4) { await sleep((Number(r.headers.get("X-RateLimit-Reset-In")) || 5) * 1000 + 500); return lb(path, opts, attempt + 1); }
+  if (r.status >= 500 && attempt < 2) { await sleep(3000); return lb(path, opts, attempt + 1); }
+  if (r.status === 204) return null;
+  if (r.status === 401) throw new Error("ListenBrainz didn't accept your user token. Tap “Change keys” and paste it again.");
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error("ListenBrainz error " + r.status + (j && j.error ? ": " + j.error : ""));
   return j;
 }
 const asArray = (x) => (Array.isArray(x) ? x : x ? [x] : []);
-async function similarTracks(artist, track, limit = 20) {
-  const j = await lfm({ method: "track.getsimilar", artist, track, limit, autocorrect: 1 });
-  return asArray(j && j.similartracks && j.similartracks.track).map((t) => ({ name: t.name, artist: t.artist && t.artist.name, match: Number(t.match) || 0 }));
+function loadCache(name) { try { return JSON.parse(store.get(name) || "{}"); } catch (e) { return {}; } }
+function saveCache(name, obj, max = 4000) {
+  const keys = Object.keys(obj); if (keys.length > max) keys.slice(0, keys.length - max).forEach((k) => delete obj[k]);
+  store.set(name, JSON.stringify(obj));
 }
-let tagCache = {};
-try { tagCache = JSON.parse(store.get("tag_cache") || "{}"); } catch (e) {}
-async function artistTags(artist) {
-  const k = norm(artist);
-  const c = tagCache[k];
-  if (c && Date.now() - c.t < 30 * 864e5) return c.tags;
-  const j = await lfm({ method: "artist.gettoptags", artist, autocorrect: 1 });
-  const tags = asArray(j && j.toptags && j.toptags.tag).slice(0, 8).map((t) => ({ name: String(t.name).toLowerCase(), count: Number(t.count) || 0 }));
-  tagCache[k] = { t: Date.now(), tags };
-  store.set("tag_cache", JSON.stringify(tagCache));
-  return tags;
+
+// Song + artist names -> MusicBrainz IDs (needs the user token). Batches of 50, cached.
+const lookupCache = loadCache("lb_lookup");
+async function lookupMany(tracks) {
+  const todo = tracks.filter((t) => !(key(t.artist, t.name) in lookupCache));
+  for (let i = 0; i < todo.length; i += 50) {
+    const chunk = todo.slice(i, i + 50);
+    const j = await lb("/metadata/lookup/", { method: "POST", body: { recordings: chunk.map((t) => ({
+      artist_name: String(t.artist).slice(0, 120), recording_name: String(t.name).slice(0, 120) })) } });
+    const arr = asArray(j);
+    chunk.forEach((t, k) => {
+      const m = arr.find((x) => x && x.index === k) || arr[k];
+      lookupCache[key(t.artist, t.name)] = m && m.recording_mbid ? { r: m.recording_mbid, a: asArray(m.artist_mbids) } : null;
+    });
+  }
+  saveCache("lb_lookup", lookupCache);
+  return tracks.map((t) => lookupCache[key(t.artist, t.name)] || null);
+}
+
+// Recording IDs -> { name, artist } (artist = first credited artist, best for Spotify matching).
+async function recordingNames(mbids) {
+  const out = {};
+  const ids = [...new Set(mbids.filter(Boolean))];
+  for (let i = 0; i < ids.length; i += 100) {
+    const j = await lb("/metadata/recording/", { method: "POST", body: { recording_mbids: ids.slice(i, i + 100), inc: "artist" } });
+    for (const [id, v] of Object.entries(j || {})) {
+      const name = v && v.recording && v.recording.name;
+      const art = v && v.artist;
+      const first = art && asArray(art.artists)[0];
+      const artist = (first && first.name) || (art && art.name);
+      if (name && artist) out[id] = { name, artist, artistMbid: first && first.artist_mbid };
+    }
+  }
+  return out;
+}
+
+// Artist IDs -> genre tags [{name, count}], cached for 30 days.
+const tagCache = loadCache("lb_tags");
+async function artistTagsByMbid(mbids) {
+  const fresh = (m) => tagCache[m] && Date.now() - tagCache[m].t < 30 * 864e5;
+  const need = [...new Set(mbids.filter((m) => m && !fresh(m)))];
+  for (let i = 0; i < need.length; i += 40) {
+    const chunk = need.slice(i, i + 40);
+    const j = await lb(`/metadata/artist/?artist_mbids=${chunk.join(",")}&inc=tag`);
+    const got = new Set();
+    for (const it of asArray(j)) {
+      const id = it && (it.artist_mbid || it.mbid); if (!id) continue;
+      const raw = it.tag ? (Array.isArray(it.tag) ? it.tag : asArray(it.tag.artist)) : [];
+      const tags = raw.map((t) => ({ name: String(t.tag || t.name || "").toLowerCase(), count: Number(t.count) || 1 }))
+        .filter((t) => t.name).sort((a, b) => b.count - a.count).slice(0, 8);
+      tagCache[id] = { t: Date.now(), tags }; got.add(id);
+    }
+    chunk.forEach((id) => { if (!got.has(id)) tagCache[id] = { t: Date.now(), tags: [] }; });
+  }
+  saveCache("lb_tags", tagCache, 3000);
+  const out = {}; mbids.forEach((m) => { if (m) out[m] = (tagCache[m] && tagCache[m].tags) || []; });
+  return out;
 }
 
 // ---------------------------------------------------------------- shared logic
-// Collect similar tracks for a set of seeds, score them, drop known ones, cap per artist.
+// Find songs similar to the seed songs: look up each seed's artist, ask ListenBrainz "radio" for
+// recordings by similar artists, score by how many seeds point at them, drop known songs, cap per artist.
 async function gatherSimilar(seeds, knownKeys, perArtistCap, onProgress) {
+  const looks = await lookupMany(seeds);
+  const seedArtists = [];
+  looks.forEach((l) => { const a = l && l.a[0]; if (a && !seedArtists.includes(a)) seedArtists.push(a); });
+  if (!seedArtists.length) return [];
+  const radio = seedArtists.slice(0, 10);
   const score = new Map();
-  for (let i = 0; i < seeds.length; i++) {
-    onProgress && onProgress(i + 1, seeds.length);
-    const s = seeds[i];
-    const sims = await similarTracks(s.artist, s.name, 20).catch(() => []);
-    sims.forEach((t, rank) => {
-      if (!t.artist) return;
-      const k = key(t.artist, t.name);
-      if (knownKeys.has(k)) return;
-      const cur = score.get(k) || { name: t.name, artist: t.artist, score: 0, hits: 0 };
-      cur.score += t.match * (1 - rank / 40); cur.hits += 1;
-      score.set(k, cur);
-    });
+  for (let i = 0; i < radio.length; i++) {
+    onProgress && onProgress(i + 1, radio.length);
+    const j = await lb(`/lb-radio/artist/${radio[i]}?mode=easy&max_similar_artists=10&max_recordings_per_artist=4&pop_begin=0&pop_end=100`).catch(() => null);
+    const data = (j && j.payload) || j || {};
+    for (const [artistMbid, recs] of Object.entries(data)) {
+      const own = artistMbid === radio[i] || seedArtists.includes(artistMbid);
+      for (const r of asArray(recs)) {
+        if (!r || !r.recording_mbid) continue;
+        const cur = score.get(r.recording_mbid) || { mbid: r.recording_mbid, artistName: r.similar_artist_name || artistMbid, score: 0, listens: Number(r.total_listen_count) || 0 };
+        cur.score += own ? 0.4 : 1;   // favour songs by *other* artists — that's the discovery part
+        score.set(r.recording_mbid, cur);
+      }
+    }
   }
-  const ranked = [...score.values()].sort((a, b) => (b.hits - a.hits) || (b.score - a.score));
-  const perArtist = {}; const out = [];
-  for (const t of ranked) {
-    const a = norm(t.artist); perArtist[a] = (perArtist[a] || 0) + 1;
-    if (perArtist[a] <= perArtistCap) out.push(t);
+  const ranked = [...score.values()].sort((a, b) => (b.score - a.score) || (b.listens - a.listens));
+  const perArtist = {}; const pick = [];
+  for (const c of ranked) {
+    const a = norm(c.artistName); perArtist[a] = (perArtist[a] || 0) + 1;
+    if (perArtist[a] <= perArtistCap) pick.push(c);
+    if (pick.length >= 90) break;
   }
-  return out;
+  const names = await recordingNames(pick.map((c) => c.mbid));
+  return pick.map((c) => names[c.mbid]).filter((t) => t && !knownKeys.has(key(t.artist, t.name)));
 }
 async function resolveMany(cands, want, onProgress) {
   const out = []; const seen = new Set();
@@ -606,15 +666,11 @@ async function sortRecent() {
     tr.forEach((t) => { inAny.add(t.uri); inAny.add(key(t.artists[0].name, t.name)); });
     const counts = {};
     tr.forEach((t) => t.artists.forEach((a) => { counts[norm(a.name)] = (counts[norm(a.name)] || 0) + 1; }));
-    const topArtists = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5)
-      .map(([n]) => tr.flatMap((t) => t.artists).find((a) => norm(a.name) === n).name);
-    profiles.push({ pl: pls[i], artists: new Set(Object.keys(counts)), topArtists, size: tr.length });
-  }
-  for (let i = 0; i < profiles.length; i++) {
-    status(`Learning each playlist's style… ${i + 1}/${profiles.length}`);
-    const lists = [];
-    for (const a of profiles[i].topArtists) lists.push(await artistTags(a).catch(() => []));
-    profiles[i].vec = tagVector(lists);
+    // one representative song for each of the playlist's 5 most frequent artists
+    const reps = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5)
+      .map(([n]) => tr.find((t) => norm(t.artists[0].name) === n) || tr.find((t) => t.artists.some((a) => norm(a.name) === n)))
+      .filter(Boolean).map(toSeed);
+    profiles.push({ pl: pls[i], artists: new Set(Object.keys(counts)), reps, size: tr.length });
   }
   const recent = []; const seen = new Set();
   for (const t of await recentTracks()) {
@@ -624,11 +680,17 @@ async function sortRecent() {
     if (recent.length >= 25) break;
   }
   if (!recent.length) { $("sortOut").innerHTML = ""; return status("Everything you've played recently is already in a playlist.", "ok"); }
+  status("Learning each playlist's style…");
+  const allReps = profiles.flatMap((p) => p.reps);
+  const recentSeeds = recent.map(toSeed);
+  const looks = await lookupMany([...allReps, ...recentSeeds]);
+  const mbidOf = (s) => { const l = looks[[...allReps, ...recentSeeds].indexOf(s)]; return l && l.a[0]; };
+  const tags = await artistTagsByMbid([...allReps, ...recentSeeds].map(mbidOf));
+  profiles.forEach((p) => { p.vec = tagVector(p.reps.map((s) => tags[mbidOf(s)] || [])); });
   const rows = [];
   for (let i = 0; i < recent.length; i++) {
-    status(`Matching songs to playlists… ${i + 1}/${recent.length}`);
     const t = recent[i];
-    const vec = tagVector([await artistTags(t.artists[0].name).catch(() => [])]);
+    const vec = tagVector([tags[mbidOf(recentSeeds[i])] || []]);
     const scored = profiles.filter((p) => p.size > 0).map((p) => ({
       p, s: cosine(vec, p.vec) + (t.artists.some((a) => p.artists.has(norm(a.name))) ? 1 : 0),
     })).sort((a, b) => b.s - a.s);
@@ -661,7 +723,7 @@ async function weeklyPicks(out) {
   const cands = await gatherSimilar(seeds, known, 2, (i, n) => status(`Finding similar songs… ${i}/${n}`));
   const found = await resolveMany(cands.slice(0, 80), CONFIG.weekly_size, (i, n) => status(`Matching on Spotify… ${i}/${n}`));
   if (!found.length) throw new Error("Couldn't find any new songs this time.");
-  const pl = await findOrCreatePlaylist(CONFIG.weekly_playlist_name, `Crate weekly picks · ${today()} · based on your recent listening + Last.fm similar tracks`);
+  const pl = await findOrCreatePlaylist(CONFIG.weekly_playlist_name, `Crate weekly picks · ${today()} · based on your recent listening + ListenBrainz similar artists`);
   await replacePlaylist(pl.id, found.map((t) => t.uri));
   out.innerHTML = `<ul class="tracks">${found.map((t) => trackLi(t)).join("")}</ul>`;
   status(`Done — “${CONFIG.weekly_playlist_name}” now has ${found.length} songs.`, "ok");
@@ -676,43 +738,47 @@ function classify(tags, genres) {
   }
   return null;
 }
-async function chartTracks(country, size) {
+async function chartTracks(size) {
   const out = [];
-  for (let page = 1; out.length < size && page <= 10; page++) {
-    const j = country
-      ? await lfm({ method: "geo.gettoptracks", country, limit: 50, page })
-      : await lfm({ method: "chart.gettoptracks", limit: 50, page });
-    const tr = asArray(j && j.tracks && j.tracks.track);
-    if (!tr.length) break;
-    tr.forEach((t) => out.push({ name: t.name, artist: t.artist && (t.artist.name || t.artist["#text"]) }));
+  for (const range of ["week", "month"]) {          // weekly chart; fall back to monthly if not ready
+    for (let offset = 0; out.length < size; offset += 100) {
+      const j = await lb(`/stats/sitewide/recordings?range=${range}&count=100&offset=${offset}`);
+      const recs = asArray(j && j.payload && j.payload.recordings);
+      if (!recs.length) break;
+      recs.forEach((r) => { if (r.track_name && r.artist_name) out.push({ name: r.track_name, artist: r.artist_name, artistMbid: asArray(r.artist_mbids)[0] }); });
+      if (recs.length < 100) break;
+    }
+    if (out.length) break;
   }
-  return out.filter((t) => t.artist).slice(0, size);
+  return out.slice(0, size);
+}
+async function tagTopTracks(tag, count) {
+  const j = await lb(`/lb-radio/tags?tag=${encodeURIComponent(tag)}&pop_begin=60&pop_end=100&count=${count}`).catch(() => null);
+  const ids = asArray(j).map((r) => r && r.recording_mbid).filter(Boolean);
+  const names = await recordingNames(ids);
+  return ids.map((id) => names[id]).filter(Boolean);
 }
 async function genreCharts(out) {
   const enabled = new Set([...document.querySelectorAll("#genreChips input:checked")].map((c) => c.value));
   if (!enabled.size) throw new Error("Tick at least one genre.");
-  const country = $("chartCountry").value;
-  status("Fetching the Last.fm chart…");
-  const chart = await chartTracks(country, CONFIG.chart_size);
-  const artists = [...new Set(chart.map((t) => t.artist))];
-  const genreOf = {};
-  for (let i = 0; i < artists.length; i++) {
-    status(`Working out genres… ${i + 1}/${artists.length}`);
-    genreOf[norm(artists[i])] = classify(await artistTags(artists[i]).catch(() => []), CONFIG.genres);
-  }
+  status("Fetching this week's ListenBrainz chart…");
+  const chart = await chartTracks(CONFIG.chart_size);
+  if (!chart.length) throw new Error("ListenBrainz's chart isn't available right now. Try again later.");
+  status("Working out genres…");
+  const tags = await artistTagsByMbid(chart.map((t) => t.artistMbid));
+  const genreOf = (t) => (t.artistMbid ? classify(tags[t.artistMbid] || [], CONFIG.genres) : null);
   const results = [];
   for (const g of CONFIG.genres.filter((g) => enabled.has(g.name))) {
     const picks = []; const per = {};
     for (const t of chart) {
-      if (genreOf[norm(t.artist)] !== g.name) continue;
+      if (genreOf(t) !== g.name) continue;
       const a = norm(t.artist); per[a] = (per[a] || 0) + 1; if (per[a] > 2) continue;
       picks.push(t);
     }
     let filled = 0;
-    if (picks.length < 15) { // top up from the genre's all-time tag chart
-      const j = await lfm({ method: "tag.gettoptracks", tag: g.fill_tag, limit: 40 });
-      for (const t of asArray(j && j.tracks && j.tracks.track)) {
-        const c = { name: t.name, artist: t.artist && t.artist.name };
+    if (picks.length < 15) { // top up with popular songs tagged with this genre
+      status(`Topping up ${g.name}…`);
+      for (const c of await tagTopTracks(g.fill_tag, 40)) {
         if (!picks.some((p) => key(p.artist, p.name) === key(c.artist, c.name))) { picks.push(c); filled++; }
       }
     }
@@ -720,11 +786,11 @@ async function genreCharts(out) {
     const found = await resolveMany(picks, 10);
     if (!found.length) continue;
     const name = `${CONFIG.genre_playlist_prefix} ${g.name}`;
-    const pl = await findOrCreatePlaylist(name, `Top ${g.name} on Last.fm's ${country || "global"} chart · ${today()} · built by Crate`);
+    const pl = await findOrCreatePlaylist(name, `Top ${g.name} on ListenBrainz this week · ${today()} · built by Crate`);
     await replacePlaylist(pl.id, found.map((t) => t.uri));
     results.push({ g: g.name, found, topped: filled > 0 });
   }
-  out.innerHTML = results.map((r) => `<h3>${esc(r.g)}</h3>${r.topped ? `<div class="t-sub">Partly topped up from all-time ${esc(r.g)} favourites</div>` : ""}
+  out.innerHTML = results.map((r) => `<h3>${esc(r.g)}</h3>${r.topped ? `<div class="t-sub">Partly topped up with popular ${esc(r.g)} songs</div>` : ""}
     <ul class="tracks">${r.found.map((t) => trackLi(t)).join("")}</ul>`).join("");
   status(`Built ${results.length} genre playlists.`, "ok");
 }
@@ -748,7 +814,7 @@ function showOnly(id) { ["setup", "loginCard", "app"].forEach((x) => $(x).classL
 function showSetup() {
   $("redirectUri").value = REDIRECT;
   $("clientId").value = store.get("client_id") || "";
-  $("lastfmKey").value = store.get("lastfm_key") || "";
+  $("lbToken").value = store.get("lb_token") || "";
   showOnly("setup");
 }
 document.addEventListener("click", (e) => {
@@ -772,10 +838,10 @@ document.addEventListener("keydown", (e) => {
   if (li && (e.key === " " || e.key === "Enter")) { e.preventDefault(); togglePick(li); }
 });
 $("saveSetup").onclick = () => {
-  const cid = $("clientId").value.trim(), lk = $("lastfmKey").value.trim();
+  const cid = $("clientId").value.trim(), lk = $("lbToken").value.trim();
   if (!/^[0-9a-f]{32}$/i.test(cid)) return status("That Client ID doesn't look right — it should be 32 letters/numbers.", "err");
-  if (!/^[0-9a-f]{32}$/i.test(lk)) return status("That Last.fm key doesn't look right — it should be 32 letters/numbers.", "err");
-  store.set("client_id", cid); store.set("lastfm_key", lk);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lk)) return status("That ListenBrainz token doesn't look right — copy it from listenbrainz.org/settings (it looks like xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx).", "err");
+  store.set("client_id", cid); store.set("lb_token", lk);
   status(""); showOnly("loginCard");
 };
 $("loginBtn").onclick = () => startLogin("app");
@@ -798,10 +864,9 @@ async function boot() {
     if (r.ok) CONFIG = { ...DEFAULT_CONFIG, ...(await r.json()) };
   } catch (e) { /* use defaults */ }
   $("weeklyName").textContent = CONFIG.weekly_playlist_name;
-  $("chartCountry").value = CONFIG.chart_country || "";
   $("genreChips").innerHTML = CONFIG.genres.map((g) => `<label><input type="checkbox" value="${esc(g.name)}"${g.enabled ? " checked" : ""}> ${esc(g.name)}</label>`).join("");
 
-  if (!store.get("client_id") || !store.get("lastfm_key")) return showSetup();
+  if (!store.get("client_id") || !store.get("lb_token")) return showSetup();
   let redirect = null;
   try { redirect = await handleRedirect(); } catch (e) { showOnly("loginCard"); return status(e.message, "err"); }
   if (!store.get("refresh_token")) {
