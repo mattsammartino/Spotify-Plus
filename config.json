@@ -1,0 +1,25 @@
+{
+  "weekly_playlist_name": "Crate · Weekly Picks",
+  "weekly_size": 30,
+  "forgotten_playlist_name": "Crate · Forgotten Favourites",
+  "genre_playlist_prefix": "Crate · Top 10 ·",
+  "chart_country": "",
+  "chart_size": 200,
+  "automation": {
+    "weekly_picks": true,
+    "genre_charts": true,
+    "forgotten_favourites": false
+  },
+  "genres": [
+    { "name": "K-Pop",       "enabled": false, "keywords": ["k-pop", "kpop", "korean"], "fill_tag": "k-pop" },
+    { "name": "Latin",       "enabled": false, "keywords": ["latin", "reggaeton", "latin pop"], "fill_tag": "latin" },
+    { "name": "Metal",       "enabled": true,  "keywords": ["metal", "metalcore", "heavy metal"], "fill_tag": "metal" },
+    { "name": "Country",     "enabled": true,  "keywords": ["country", "americana"], "fill_tag": "country" },
+    { "name": "Hip-Hop",     "enabled": true,  "keywords": ["hip-hop", "hip hop", "rap", "trap", "hiphop"], "fill_tag": "hip-hop" },
+    { "name": "R&B",         "enabled": true,  "keywords": ["rnb", "r&b", "soul", "neo-soul"], "fill_tag": "rnb" },
+    { "name": "Electronic",  "enabled": true,  "keywords": ["electronic", "dance", "house", "techno", "edm", "drum and bass", "dubstep"], "fill_tag": "electronic" },
+    { "name": "Rock",        "enabled": true,  "keywords": ["rock", "punk", "grunge"], "fill_tag": "rock" },
+    { "name": "Indie",       "enabled": true,  "keywords": ["indie", "alternative", "shoegaze", "dream pop"], "fill_tag": "indie" },
+    { "name": "Pop",         "enabled": true,  "keywords": ["pop", "synthpop", "dance-pop"], "fill_tag": "pop" }
+  ]
+}
