@@ -24,6 +24,7 @@ Live site: https://mattsammartino.github.io/Spotify-Plus/ (GitHub Pages, deploys
 - Matt allows pushing directly to `main` (granted 3 Dec 2026). Test with mocked responses first, push to `main`, then tell him what changed and to hard-refresh the live site (Ctrl+Shift+R) after a minute or two. If something breaks, revert the commit on `main`. Don't open pull requests unless he asks.
 - Spotify, ListenBrainz and GitHub Pages may not be reachable from a cloud session; say what couldn't be tested and test logic with mocked responses.
 - Keep the UI style (dark #121212, green accent, selectable song rows, floating selection bar, mobile first). Don't use Spotify's logo or exact brand green, and don't put "Spotify" in the app name.
+- Layout (since 4 Dec 2026): fixed glass bottom nav — Home (`tab-suggest`), Search (`tab-search`), Playlists (`tab-weekly` / `tab-forgotten` / `tab-sort` via the `.subnav` sub-tabs), Top 10s (`tab-genres`), Settings (`tab-auto`). Switch pages with `showTab(name)`. Fixed elements (selection bar, toasts) must sit above the nav (`--nav-h`); bottom sheets sit above everything.
 
 ## Ideas parked for later
 - Weekly Picks: option to prefer artists the user doesn't already listen to.
