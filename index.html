@@ -94,6 +94,11 @@
   .art .note { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); }
   .art.has-img .note { opacity: 0; transition: opacity .35s; }
   .art.has-img.ready .note { display: none; }
+  ul.tracks li[data-tid] .art { cursor: pointer; }
+  ul.tracks li.playable { cursor: pointer; }
+  ul.tracks li.playable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .art .play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.45); color: #fff; opacity: 0; transition: opacity .15s; z-index: 2; }
+  li[data-tid]:hover .art .play, li[data-tid] .art:active .play { opacity: 1; }
   .t-main { flex: 1; min-width: 0; }
   .t-name { color: var(--text); font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .t-sub { color: var(--muted); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -679,6 +684,20 @@ async function resolveMany(cands, want, onProgress) {
   }
   return out;
 }
+// Open a song in Spotify. On phones try the Spotify app first, then fall back to the web player.
+function openInSpotify(tid) {
+  if (!tid) return;
+  const web = `https://open.spotify.com/track/${tid}`;
+  if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) { window.open(web, "_blank", "noopener"); return; }
+  let left = false;
+  const onHide = () => { if (document.visibilityState === "hidden") left = true; };
+  document.addEventListener("visibilitychange", onHide);
+  location.href = `spotify:track:${tid}`;
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", onHide);
+    if (!left && document.visibilityState === "visible") location.href = web;   // app not installed
+  }, 1500);
+}
 // Album art: pick the smallest Spotify image that is still sharp at 56px on retina screens.
 function pickImg(images) {
   const imgs = (images || []).filter((i) => i && i.url).slice().sort((a, b) => (a.width || 0) - (b.width || 0));
@@ -689,15 +708,23 @@ const NOTE_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" s
 const OPEN_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>`;
 const TICK_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
 function artHtml(img) {
-  return `<div class="art${img ? " has-img" : ""}"><span class="note">${NOTE_ICON}</span>${img
+  return `<div class="art${img ? " has-img" : ""}"><span class="note">${NOTE_ICON}</span><span class="play" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>${img
     ? `<img src="${esc(img)}" alt="" loading="lazy" onload="this.classList.add('loaded');this.parentNode.classList.add('ready')" onerror="this.remove();this.parentNode.classList.remove('has-img')">` : ""}</div>`;
 }
 // opts.side: extra controls on the right. opts.pick: render as a selectable row (selected = opts.checked).
+function trackIdOf(t) {
+  if (t.id && /^[A-Za-z0-9]{22}$/.test(t.id)) return t.id;
+  const m = String(t.uri || "").match(/^spotify:track:([A-Za-z0-9]+)$/) || String(t.url || "").match(/open\.spotify\.com\/track\/([A-Za-z0-9]+)/);
+  return m ? m[1] : "";
+}
 function trackLi(t, opts = {}) {
   if (typeof opts === "string") opts = { side: opts };
-  const open = t.url ? `<a class="open" href="${esc(t.url)}" target="_blank" rel="noopener" title="Open in Spotify" aria-label="Open ${esc(t.name)} in Spotify">${OPEN_ICON}</a>` : "";
-  const pickAttrs = opts.pick ? ` class="pick" role="checkbox" tabindex="0" aria-checked="${opts.checked ? "true" : "false"}" data-uri="${esc(t.uri)}"` : "";
-  return `<li${pickAttrs}>${artHtml(t.img)}
+  const tid = trackIdOf(t);
+  const url = tid ? `https://open.spotify.com/track/${tid}` : t.url;
+  const open = url ? `<a class="open" href="${esc(url)}" target="_blank" rel="noopener" title="Open in Spotify" aria-label="Open ${esc(t.name)} in Spotify">${OPEN_ICON}</a>` : "";
+  const pickAttrs = opts.pick ? ` class="pick" role="checkbox" tabindex="0" aria-checked="${opts.checked ? "true" : "false"}" data-uri="${esc(t.uri)}"`
+    : (tid ? ` class="playable" tabindex="0" role="link" aria-label="Open ${esc(t.name)} by ${esc(t.artist)} in Spotify"` : "");
+  return `<li${pickAttrs}${tid ? ` data-tid="${esc(tid)}"` : ""}>${artHtml(t.img)}
     <div class="t-main"><div class="t-name">${esc(t.name)}</div><div class="t-sub">${esc(t.artist)}</div></div>
     <div class="t-side">${opts.side || ""}${open}${opts.pick ? `<span class="tick">${TICK_ICON}</span>` : ""}</div></li>`;
 }
@@ -992,7 +1019,7 @@ async function sortRecent() {
   }
   const opts = (sel) => `<option value="">— skip —</option>` + pls.map((p) => `<option value="${esc(p.id)}"${p.id === sel ? " selected" : ""}>${esc(p.name)}</option>`).join("");
   $("sortOut").innerHTML = `<ul class="tracks">${rows.map(({ t, best }) => trackLi({
-      name: t.name, artist: t.artists.map((a) => a.name).join(", "), url: t.external_urls && t.external_urls.spotify,
+      name: t.name, artist: t.artists.map((a) => a.name).join(", "), uri: t.uri, id: t.id, url: t.external_urls && t.external_urls.spotify,
       img: pickImg(t.album && t.album.images),
     }, `<select data-uri="${esc(t.uri)}">${opts(best)}</select>`)).join("")}</ul>
     <button class="btn" id="sortApply">Add songs to the chosen playlists</button>`;
@@ -1098,7 +1125,7 @@ async function forgotten(out) {
   if (!picks.length) throw new Error("No forgotten favourites — you're still playing all your all-time top songs!");
   const pl = await findOrCreatePlaylist(CONFIG.forgotten_playlist_name, `Songs you loved but haven't played lately · ${today()} · built by Crate`);
   await replacePlaylist(pl.id, picks.map((t) => t.uri));
-  out.innerHTML = `<ul class="tracks">${picks.map((t) => trackLi({ name: t.name, artist: t.artists.map((a) => a.name).join(", "), url: t.external_urls && t.external_urls.spotify,
+  out.innerHTML = `<ul class="tracks">${picks.map((t) => trackLi({ name: t.name, artist: t.artists.map((a) => a.name).join(", "), uri: t.uri, id: t.id, url: t.external_urls && t.external_urls.spotify,
     img: pickImg(t.album && t.album.images) })).join("")}</ul>`;
   status(`Done — “${CONFIG.forgotten_playlist_name}” has ${picks.length} songs.`, "ok");
 }
@@ -1124,12 +1151,19 @@ document.addEventListener("click", (e) => {
     status("");
     updateSelBar();
   }
+  const row = e.target.closest("li[data-tid]");
+  const openBtn = e.target.closest("a.open");
+  if (row && (openBtn || e.target.closest(".art") || (row.classList.contains("playable") && !e.target.closest("a, select, button, option")))) {
+    e.preventDefault(); openInSpotify(row.dataset.tid); return;
+  }
   const li = e.target.closest("li.pick");
   if (li && !e.target.closest("a, select, button")) togglePick(li);
 });
 document.addEventListener("keydown", (e) => {
   const li = e.target.closest && e.target.closest("li.pick");
   if (li && (e.key === " " || e.key === "Enter")) { e.preventDefault(); togglePick(li); }
+  const pl = e.target.classList && e.target.classList.contains("playable") ? e.target : null;
+  if (pl && e.key === "Enter") { e.preventDefault(); openInSpotify(pl.dataset.tid); }
 });
 $("saveSetup").onclick = () => {
   const cid = $("clientId").value.trim(), lk = $("lbToken").value.trim();
