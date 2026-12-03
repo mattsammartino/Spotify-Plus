@@ -21,7 +21,7 @@ Live site: https://mattsammartino.github.io/Spotify-Plus/ (GitHub Pages, deploys
 `SPOTIFY_CLIENT_ID`, `SPOTIFY_REFRESH_TOKEN` (made in the app's Settings tab), `LISTENBRAINZ_TOKEN`, `GH_PAT` (fine-grained, this repo only, Secrets read/write — lets the job save a rotated Spotify refresh token). Never print or commit any of these.
 
 ## Working rules
-- The user tests on the live site, so changes only take effect after they're merged to `main`. Tell the user to merge the PR, then hard-refresh (Ctrl+Shift+R).
+- Matt allows pushing directly to `main` (granted 3 Dec 2026). Test with mocked responses first, push to `main`, then tell him what changed and to hard-refresh the live site (Ctrl+Shift+R) after a minute or two. If something breaks, revert the commit on `main`. Don't open pull requests unless he asks.
 - Spotify, ListenBrainz and GitHub Pages may not be reachable from a cloud session; say what couldn't be tested and test logic with mocked responses.
 - Keep the UI style (dark #121212, green accent, selectable song rows, floating selection bar, mobile first). Don't use Spotify's logo or exact brand green, and don't put "Spotify" in the app name.
 
