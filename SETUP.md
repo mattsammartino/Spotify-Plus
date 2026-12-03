@@ -66,7 +66,7 @@ Friends open the same link, enter the same Client ID, and use **their own** List
 
 ## Step 6: Turn on the weekly automation
 
-1. In the app, open the **Automation** tab, tap **Create automation key** and approve on Spotify. Copy the long key that appears. **Treat it like a password.**
+1. In the Crate app (not GitHub), open the **Settings** tab, tap **Create automation key** and approve on Spotify. Copy the long key that appears. **Treat it like a password.**
 2. In your `crate` repository on GitHub, open **Settings**, then **Secrets and variables**, then **Actions**, then **New repository secret**. Add these three, one at a time:
 
    | Name | Value |
