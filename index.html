@@ -147,10 +147,97 @@
   @media (min-width: 700px) {
     h2 { font-size: 30px; }
     .btn.block { display: inline-flex; width: auto; min-width: 240px; }
-    #suggestControls { display: flex; gap: 12px; align-items: flex-end; }
-    #suggestControls > div { flex: 1; }
-    #suggestControls .btn.block { margin-top: 0; }
   }
+
+  /* ---------- tabs: edge fade so scrolling never looks clipped ---------- */
+  nav#tabs { scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 20px, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 20px, #000 calc(100% - 28px), transparent 100%); }
+  nav#tabs button { scroll-snap-align: start; min-height: 40px; }
+  nav#tabs button.on { box-shadow: 0 6px 18px rgba(43,217,111,.25); }
+
+  /* ---------- suggest: playlist card ---------- */
+  #tab-suggest p.hint { margin-bottom: 14px; }
+  .pl-card { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 12px; min-height: 72px; background: var(--surface2); border: 1px solid var(--line); border-radius: 14px; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+    transition: background-color .2s, transform .12s var(--ease), border-color .2s; }
+  .pl-card:hover { background: var(--surface3); }
+  .pl-card:active { transform: scale(.985); }
+  .pl-card:focus-visible, .pl-row:focus-visible, .seg button:focus-visible, .sheet-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pl-thumb { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 8px; background: linear-gradient(135deg, #2f3a33, #1e2421); display: grid; place-items: center; color: var(--accent); overflow: hidden; }
+  .pl-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pl-thumb.crate { background: linear-gradient(135deg, #1f5a37, #143524); }
+  .pl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .pl-label { font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+  .pl-name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl-name.muted { color: var(--muted); font-weight: 500; }
+  .pl-chev { color: var(--muted); flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; transition: transform .25s var(--ease), background-color .2s; }
+  .pl-card[aria-expanded="true"] .pl-chev { transform: rotate(180deg); }
+
+  /* ---------- suggest: discovery preference ---------- */
+  .seg-label { font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); margin: 16px 0 8px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 60px; padding: 10px 12px; border-radius: 12px; background: var(--surface2); border: 1px solid transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+    transition: background-color .2s, border-color .2s, transform .12s var(--ease); }
+  .seg button:active { transform: scale(.97); }
+  .seg button b { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .seg button span { font-size: 12px; color: var(--muted); line-height: 1.3; }
+  .seg button[aria-checked="true"] { background: rgba(43,217,111,.12); border-color: rgba(43,217,111,.55); }
+  .seg button[aria-checked="true"] b { color: var(--accent); }
+  #suggestGo { margin-top: 16px; }
+  .btn.loading { pointer-events: none; }
+  .mode-chip { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(43,217,111,.12); color: var(--accent); font-size: 11px; font-weight: 700; vertical-align: 2px; }
+
+  /* ---------- bottom sheet ---------- */
+  .sheet-wrap { position: fixed; inset: 0; z-index: 50; }
+  .sheet-wrap[hidden] { display: none; }
+  .sheet-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.6); opacity: 0; transition: opacity .3s var(--ease); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 640px; max-height: min(82vh, 720px); display: flex; flex-direction: column;
+    background: #1c1c1c; border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -18px 50px rgba(0,0,0,.55);
+    transform: translateY(100%); transition: transform .38s cubic-bezier(.2,.9,.25,1); padding-bottom: env(safe-area-inset-bottom); outline: none; }
+  .sheet-wrap.is-open .sheet-backdrop { opacity: 1; }
+  .sheet-wrap.is-open .sheet { transform: translateY(0); }
+  .sheet.dragging { transition: none; }
+  .sheet-grab { display: grid; place-items: center; height: 22px; cursor: grab; touch-action: none; }
+  .sheet-grab span { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.22); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 16px 10px 20px; touch-action: none; }
+  .sheet-head h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
+  .sheet-x { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--surface2); color: var(--text); display: grid; place-items: center; cursor: pointer; transition: background-color .2s; }
+  .sheet-x:hover { background: var(--surface3); }
+  .sheet-search { position: relative; margin: 0 16px 8px; }
+  .sheet-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  .sheet-search input { width: 100%; height: 46px; padding: 0 14px 0 42px; border-radius: 12px; background: var(--surface2); border: 1px solid transparent; color: var(--text); font: inherit; font-size: 16px; outline: none; transition: border-color .2s, background-color .2s; }
+  .sheet-search input:focus { border-color: rgba(255,255,255,.3); background: var(--surface3); }
+  .sheet-search input::-webkit-search-cancel-button { filter: invert(1) opacity(.6); }
+  .sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 16px; -webkit-overflow-scrolling: touch; }
+  .sec-h { display: flex; align-items: center; gap: 8px; padding: 14px 12px 6px; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted); }
+  .sec-h::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .sec-h small { font-size: 11px; color: var(--faint); font-weight: 600; letter-spacing: 0; }
+  .pl-row { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color .15s; }
+  .pl-row:hover { background: rgba(255,255,255,.05); }
+  .pl-row:active { background: rgba(255,255,255,.09); }
+  .pl-row .pl-thumb { width: 44px; height: 44px; flex-basis: 44px; border-radius: 6px; }
+  .pl-row .nm { display: block; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl-row .sub { display: block; font-size: 13px; color: var(--muted); }
+  .pl-row .rtxt { flex: 1; min-width: 0; }
+  .pl-row .sel { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--faint); display: grid; place-items: center; color: var(--accent-ink); transition: background-color .2s, box-shadow .2s; }
+  .pl-row .sel svg { opacity: 0; transform: scale(.4); transition: opacity .15s, transform .25s var(--ease); }
+  .pl-row[aria-selected="true"] { background: rgba(43,217,111,.1); }
+  .pl-row[aria-selected="true"] .nm { color: var(--accent); }
+  .pl-row[aria-selected="true"] .sel { background: var(--accent); box-shadow: none; }
+  .pl-row[aria-selected="true"] .sel svg { opacity: 1; transform: none; }
+  .sheet-msg { text-align: center; padding: 36px 20px; color: var(--muted); font-size: 14px; }
+  .sheet-msg b { display: block; color: var(--text); font-size: 16px; margin-bottom: 4px; }
+  .sheet-msg .btn { margin: 14px 0 0; }
+  .pl-skel { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 8px; }
+  .pl-skel i { display: block; border-radius: 6px; background: linear-gradient(90deg, var(--surface2) 0%, var(--surface3) 50%, var(--surface2) 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+  body.sheet-open { overflow: hidden; }
+  @media (min-width: 700px) {
+    .sheet { top: 50%; bottom: auto; max-width: 520px; max-height: 72vh; border: 1px solid var(--line); border-radius: 20px; transform: translateY(calc(-50% + 40px)) scale(.97); opacity: 0; transition: transform .3s var(--ease), opacity .25s var(--ease); }
+    .sheet-wrap.is-open .sheet { transform: translateY(-50%); opacity: 1; }
+    .sheet-grab { display: none; }
+    .sheet-head { padding-top: 18px; }
+    .pl-card { max-width: 560px; }
+    .seg { max-width: 560px; }
+  }
+
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -195,11 +282,21 @@
 
     <section class="card tab" id="tab-suggest">
       <h2>Suggest songs</h2>
-      <p class="hint">New songs that fit a playlist, found from what people with similar taste play. Songs already in it are skipped.</p>
-      <div id="suggestControls">
-        <div><label for="suggestPl">Playlist</label><select id="suggestPl"></select></div>
-        <button class="btn block" id="suggestGo">Find suggestions</button>
+      <p class="hint">Fresh songs picked to fit your playlist.</p>
+      <input type="hidden" id="suggestPl" value="">
+      <button type="button" class="pl-card" id="plCard" aria-haspopup="dialog" aria-expanded="false" aria-controls="plSheet">
+        <span class="pl-thumb" id="plThumb" aria-hidden="true"></span>
+        <span class="pl-text"><span class="pl-label">Playlist</span><span class="pl-name muted" id="plName">Loading your playlists…</span></span>
+        <span class="pl-chev" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+      </button>
+      <div id="discoverBox" class="hidden">
+        <div class="seg-label" id="segLabel">Discovery style</div>
+        <div class="seg" id="discoverSeg" role="radiogroup" aria-labelledby="segLabel">
+          <button type="button" role="radio" aria-checked="true" data-mode="similar"><b>Similar taste</b><span>Loved by fans like you</span></button>
+          <button type="button" role="radio" aria-checked="false" data-mode="discover"><b>Discover new</b><span>Fresh artists that fit</span></button>
+        </div>
       </div>
+      <button class="btn block" id="suggestGo" disabled>Find suggestions</button>
       <div id="suggestOut"></div>
     </section>
 
@@ -249,6 +346,22 @@
   </div>
 
 </main>
+
+<div class="sheet-wrap" id="plSheetWrap" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet" id="plSheet" role="dialog" aria-modal="true" aria-labelledby="plSheetTitle" tabindex="-1">
+    <div class="sheet-grab" aria-hidden="true"><span></span></div>
+    <div class="sheet-head">
+      <h3 id="plSheetTitle">Choose a playlist</h3>
+      <button type="button" class="sheet-x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="sheet-search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="plSearch" placeholder="Search playlists" autocomplete="off" enterkeyhint="search" aria-label="Search playlists" aria-controls="plList">
+    </div>
+    <div class="sheet-body" id="plList" role="listbox" aria-label="Playlists"></div>
+  </div>
+</div>
 
 <div id="selBar" aria-hidden="true">
   <div class="inner">
@@ -522,7 +635,9 @@ async function artistTagsByMbid(mbids) {
 // ---------------------------------------------------------------- shared logic
 // Find songs similar to the seed songs: look up each seed's artist, ask ListenBrainz "radio" for
 // recordings by similar artists, score by how many seeds point at them, drop known songs, cap per artist.
-async function gatherSimilar(seeds, knownKeys, perArtistCap, onProgress) {
+// opts.discover: dig deeper into the similar-artist list and skip artists the playlist already has.
+async function gatherSimilar(seeds, knownKeys, perArtistCap, onProgress, opts = {}) {
+  const skipArtists = opts.skipArtists || new Set();
   const looks = await lookupMany(seeds);
   const seedArtists = [];
   looks.forEach((l) => { const a = l && l.a[0]; if (a && !seedArtists.includes(a)) seedArtists.push(a); });
@@ -531,12 +646,14 @@ async function gatherSimilar(seeds, knownKeys, perArtistCap, onProgress) {
   const score = new Map();
   for (let i = 0; i < radio.length; i++) {
     onProgress && onProgress(i + 1, radio.length);
-    const j = await lb(`/lb-radio/artist/${radio[i]}?mode=easy&max_similar_artists=10&max_recordings_per_artist=4&pop_begin=0&pop_end=100`).catch(() => null);
+    const j = await lb(`/lb-radio/artist/${radio[i]}?mode=${opts.discover ? "medium" : "easy"}&max_similar_artists=${opts.discover ? 15 : 10}&max_recordings_per_artist=${opts.discover ? 3 : 4}&pop_begin=0&pop_end=100`).catch(() => null);
     const data = (j && j.payload) || j || {};
     for (const [artistMbid, recs] of Object.entries(data)) {
       const own = artistMbid === radio[i] || seedArtists.includes(artistMbid);
+      if (opts.discover && own) continue;
       for (const r of asArray(recs)) {
         if (!r || !r.recording_mbid) continue;
+        if (opts.discover && skipArtists.has(norm(r.similar_artist_name))) continue;
         const cur = score.get(r.recording_mbid) || { mbid: r.recording_mbid, artistName: r.similar_artist_name || artistMbid, score: 0, listens: Number(r.total_listen_count) || 0 };
         cur.score += own ? 0.4 : 1;   // favour songs by *other* artists — that's the discovery part
         score.set(r.recording_mbid, cur);
@@ -614,12 +731,179 @@ async function run(btn, fn) {
 
 // ---------------------------------------------------------------- FEATURE: suggest for playlist
 let PLAYLISTS = [];
-async function loadPlaylists() {
-  PLAYLISTS = await myPlaylists();
-  $("suggestPl").innerHTML = PLAYLISTS.length
-    ? PLAYLISTS.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")
-    : `<option value="">You don't own any playlists yet</option>`;
+let PL_STATE = "loading";       // loading | ok | error
+let PL_ERROR = "";
+const LIST_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h12M3 12h12M3 18h8"/><circle cx="18" cy="17" r="3"/><path d="M21 17V6l-3 1"/></svg>`;
+const plCount = (p) => { const n = (p.items && p.items.total) ?? (p.tracks && p.tracks.total); return typeof n === "number" ? `${n} song${n === 1 ? "" : "s"}` : ""; };
+function isCratePlaylist(p) {
+  const n = p.name || "";
+  return n.startsWith("Crate ·") || n === CONFIG.weekly_playlist_name || n === CONFIG.forgotten_playlist_name || (CONFIG.genre_playlist_prefix && n.startsWith(CONFIG.genre_playlist_prefix));
 }
+function crateOrder(p) { const n = p.name; return n === CONFIG.weekly_playlist_name ? 0 : n.startsWith(CONFIG.genre_playlist_prefix) ? 1 : 2; }
+function thumbHtml(p) {
+  const img = p.images && pickImg(p.images);
+  return `<span class="pl-thumb${isCratePlaylist(p) ? " crate" : ""}" aria-hidden="true">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : LIST_ICON}</span>`;
+}
+function selectedPlaylist() { return PLAYLISTS.find((p) => p.id === $("suggestPl").value) || null; }
+function renderPlCard() {
+  const p = selectedPlaylist(), name = $("plName"), thumb = $("plThumb");
+  $("suggestGo").disabled = !p;
+  $("discoverBox").classList.toggle("hidden", !p);
+  if (p) {
+    name.textContent = p.name; name.classList.remove("muted");
+    thumb.outerHTML = thumbHtml(p).replace('class="pl-thumb', 'id="plThumb" class="pl-thumb');
+    return;
+  }
+  name.classList.add("muted");
+  name.textContent = PL_STATE === "loading" ? "Loading your playlists…" : PL_STATE === "error" ? "Couldn't load playlists — tap to retry" : PLAYLISTS.length ? "Choose a playlist" : "You don't own any playlists yet";
+  thumb.className = "pl-thumb"; thumb.innerHTML = LIST_ICON;
+}
+function selectPlaylist(id) {
+  $("suggestPl").value = id || "";
+  store.set("suggest_pl", id || "");
+  renderPlCard();
+}
+async function loadPlaylists() {
+  PL_STATE = "loading"; renderPlCard(); if (sheetIsOpen()) renderPlList();
+  try {
+    PLAYLISTS = await myPlaylists();
+    PL_STATE = "ok";
+  } catch (e) {
+    PL_STATE = "error"; PL_ERROR = e.message === "NOT_LOGGED_IN" ? "Please log in again." : e.message;
+  }
+  // keep the previous choice if it still exists; otherwise prefer one of the user's own playlists
+  const saved = store.get("suggest_pl");
+  const keep = PLAYLISTS.find((p) => p.id === saved) || PLAYLISTS.find((p) => !isCratePlaylist(p)) || PLAYLISTS[0];
+  selectPlaylist(keep ? keep.id : "");
+  if (sheetIsOpen()) renderPlList();
+}
+
+// ---------- the bottom sheet ----------
+const sheetIsOpen = () => !$("plSheetWrap").hidden;
+let lastFocus = null;
+function renderPlList() {
+  const box = $("plList"), q = norm($("plSearch").value);
+  if (PL_STATE === "loading") {
+    box.innerHTML = Array.from({ length: 6 }, () => `<div class="pl-skel"><i style="width:44px;height:44px"></i><div style="flex:1"><i style="width:55%;height:12px;margin-bottom:8px"></i><i style="width:25%;height:10px"></i></div></div>`).join("");
+    return;
+  }
+  if (PL_STATE === "error") {
+    box.innerHTML = `<div class="sheet-msg"><b>Couldn't load your playlists</b>${esc(PL_ERROR)}<br><button type="button" class="btn small" id="plRetry">Try again</button></div>`;
+    return;
+  }
+  if (!PLAYLISTS.length) {
+    box.innerHTML = `<div class="sheet-msg"><b>No playlists yet</b>Create a playlist in Spotify, then come back.</div>`;
+    return;
+  }
+  const match = (p) => !q || norm(p.name).includes(q);
+  const crate = PLAYLISTS.filter((p) => isCratePlaylist(p) && match(p)).sort((a, b) => crateOrder(a) - crateOrder(b) || a.name.localeCompare(b.name));
+  const mine = PLAYLISTS.filter((p) => !isCratePlaylist(p) && match(p));
+  if (!crate.length && !mine.length) {
+    box.innerHTML = `<div class="sheet-msg"><b>No matches</b>Nothing called “${esc($("plSearch").value.trim())}”.</div>`;
+    return;
+  }
+  const sel = $("suggestPl").value;
+  const row = (p) => `<button type="button" class="pl-row" role="option" data-id="${esc(p.id)}" aria-selected="${p.id === sel}">${thumbHtml(p)}
+      <span class="rtxt"><span class="nm">${esc(p.name)}</span><span class="sub">${esc(plCount(p))}</span></span>
+      <span class="sel" aria-hidden="true">${TICK_ICON}</span></button>`;
+  const section = (title, list) => list.length ? `<div class="sec-h" role="presentation">${title} <small>${list.length}</small></div>${list.map(row).join("")}` : "";
+  box.innerHTML = section("CRATE PLAYLISTS", crate) + section("MY PLAYLISTS", mine);
+}
+function openSheet() {
+  if (PL_STATE === "error") loadPlaylists();
+  lastFocus = document.activeElement;
+  $("plSearch").value = "";
+  renderPlList();
+  const wrap = $("plSheetWrap");
+  wrap.hidden = false;
+  document.body.classList.add("sheet-open");
+  $("plCard").setAttribute("aria-expanded", "true");
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    wrap.classList.add("is-open");
+    const cur = $("plList").querySelector('[aria-selected="true"]');
+    if (cur) cur.scrollIntoView({ block: "center" });
+    // on phones, don't pop the keyboard up over the list; on desktop, start typing straight away
+    if (matchMedia("(pointer: fine)").matches) $("plSearch").focus(); else $("plSheet").focus();
+  }));
+}
+function closeSheet() {
+  const wrap = $("plSheetWrap");
+  if (wrap.hidden) return;
+  wrap.classList.remove("is-open");
+  $("plSheet").style.transform = "";
+  $("plCard").setAttribute("aria-expanded", "false");
+  document.body.classList.remove("sheet-open");
+  const done = () => { wrap.hidden = true; };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  reduce ? done() : setTimeout(done, 380);
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+$("plCard").onclick = openSheet;
+$("plSearch").addEventListener("input", renderPlList);
+$("plSheetWrap").addEventListener("click", (e) => {
+  if (e.target.closest("[data-close]")) return closeSheet();
+  if (e.target.closest("#plRetry")) return loadPlaylists();
+  const row = e.target.closest(".pl-row");
+  if (row) {
+    selectPlaylist(row.dataset.id);
+    $("plList").querySelectorAll(".pl-row").forEach((r) => r.setAttribute("aria-selected", String(r === row)));
+    $("suggestOut").innerHTML = ""; hideSelBar();
+    setTimeout(closeSheet, 160);   // let the tick show for a moment
+  }
+});
+$("plSheetWrap").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.preventDefault(); return closeSheet(); }
+  const rows = [...$("plList").querySelectorAll(".pl-row")];
+  const i = rows.indexOf(document.activeElement);
+  if (e.key === "ArrowDown") { e.preventDefault(); (rows[i + 1] || rows[0])?.focus(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); i <= 0 ? $("plSearch").focus() : rows[i - 1].focus(); }
+  if (e.key === "Tab") { // keep focus inside the sheet
+    const f = [...$("plSheet").querySelectorAll("button, input")].filter((x) => x.offsetParent);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+});
+// swipe down to dismiss (handle, header, or the list when it's scrolled to the top)
+(() => {
+  const sheet = $("plSheet"); let y0 = null, dy = 0, t0 = 0;
+  const start = (y, target) => {
+    if (window.innerWidth >= 700) return;
+    const fromList = target.closest("#plList");
+    if (target.closest("input, .sheet-x")) return;
+    if (fromList && $("plList").scrollTop > 0) return;
+    y0 = y; dy = 0; t0 = Date.now(); sheet.classList.add("dragging");
+  };
+  const move = (y, e) => {
+    if (y0 === null) return;
+    dy = Math.max(0, y - y0);
+    if (dy > 0) { sheet.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); }
+  };
+  const end = () => {
+    if (y0 === null) return;
+    sheet.classList.remove("dragging");
+    const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6;
+    if (dy > 110 || fast) closeSheet(); else sheet.style.transform = "";
+    y0 = null;
+  };
+  sheet.addEventListener("touchstart", (e) => start(e.touches[0].clientY, e.target), { passive: true });
+  sheet.addEventListener("touchmove", (e) => move(e.touches[0].clientY, e), { passive: false });
+  sheet.addEventListener("touchend", end); sheet.addEventListener("touchcancel", end);
+  sheet.querySelector(".sheet-grab").addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") { start(e.clientY, e.target); e.target.setPointerCapture(e.pointerId); } });
+  sheet.querySelector(".sheet-grab").addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") move(e.clientY, e); });
+  sheet.querySelector(".sheet-grab").addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") end(); });
+})();
+
+// ---------- discovery preference ----------
+const discoverMode = () => (store.get("discover_mode") === "discover" ? "discover" : "similar");
+function renderSeg() { document.querySelectorAll("#discoverSeg [role=radio]").forEach((b) => { const on = b.dataset.mode === discoverMode(); b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; }); }
+$("discoverSeg").addEventListener("click", (e) => { const b = e.target.closest("[role=radio]"); if (!b) return; store.set("discover_mode", b.dataset.mode); renderSeg(); });
+$("discoverSeg").addEventListener("keydown", (e) => {
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+  e.preventDefault(); store.set("discover_mode", discoverMode() === "similar" ? "discover" : "similar"); renderSeg();
+  document.querySelector('#discoverSeg [aria-checked="true"]').focus();
+});
+renderSeg();
 async function suggestForPlaylist() {
   const id = $("suggestPl").value; if (!id) return;
   const pl = PLAYLISTS.find((p) => p.id === id);
@@ -631,13 +915,15 @@ async function suggestForPlaylist() {
     if (!tracks.length) throw new Error("That playlist is empty — add a few songs first so there's something to go on.");
     const known = new Set(tracks.map((t) => key(t.artists[0].name, t.name)));
     const seeds = shuffle(tracks).slice(0, 8).map(toSeed);
-    const cands = await gatherSimilar(seeds, known, 2, (i, n) => status(`Finding similar songs… ${i}/${n}`));
+    const discover = discoverMode() === "discover";
+    const plArtists = new Set(tracks.flatMap((t) => t.artists.map((a) => norm(a.name))));
+    const cands = await gatherSimilar(seeds, known, discover ? 1 : 2, (i, n) => status(`${discover ? "Exploring new artists" : "Finding similar songs"}… ${i}/${n}`), { discover, skipArtists: plArtists });
     const inPl = new Set(tracks.map((t) => t.uri));
     const found = (await resolveMany(cands.slice(0, 50), 20, (i, n) => status(`Matching on Spotify… ${i}/${n}`))).filter((t) => !inPl.has(t.uri));
-    status(found.length ? "" : "No suggestions found — try again, it picks different seed songs each time.", "ok");
+    status(found.length ? "" : (discover ? "No new artists found this time — try again, or switch to Similar taste." : "No suggestions found — try again, it picks different seed songs each time."), "ok");
     selBar.target = pl.name;
     $("suggestOut").innerHTML = found.length ? `
-      <div class="list-head"><span><b>${found.length} songs</b> for ${esc(pl.name)}</span><button class="linkbtn" id="selAll">Select all</button></div>
+      <div class="list-head"><span><b>${found.length} songs</b> for ${esc(pl.name)}<span class="mode-chip">${discover ? "Discover new" : "Similar taste"}</span></span><button class="linkbtn" id="selAll">Select all</button></div>
       <ul class="tracks" id="suggestList">${found.map((t) => trackLi(t, { pick: true, checked: true })).join("")}</ul>` : "";
   } catch (e) { $("suggestOut").innerHTML = ""; throw e; }
   updateSelBar();
